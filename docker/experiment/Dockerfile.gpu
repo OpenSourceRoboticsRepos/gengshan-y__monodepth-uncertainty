@@ -1,0 +1,13 @@
+# Full evaluation on a recent NVIDIA GPU (TensorFlow 2.13 in TF1 mode).
+#   docker build -f docker/experiment/Dockerfile.gpu -t monodepth-uncertainty:gpu .
+FROM osrr/gengshan-y__monodepth-uncertainty:demo AS demo
+FROM tensorflow/tensorflow:2.13.0-gpu
+RUN pip install --no-cache-dir tf-slim==1.1.0 opencv-python-headless==4.8.0.76 scipy==1.10.1 matplotlib==3.7.2
+# TensorFlow 2.13 looks for this module at its old place in Keras
+RUN sed -i "s/'keras.legacy_tf_layers.normalization'/'keras.src.legacy_tf_layers.normalization'/" \
+    /usr/local/lib/python3.8/dist-packages/tensorflow/python/layers/normalization.py
+COPY --from=demo /opt/mono /opt/mono
+COPY docker/experiment /opt/experiment
+RUN python3 /opt/experiment/port_to_tf2.py /opt/mono
+ENV TF_CPP_MIN_LOG_LEVEL=2 TF_ENABLE_ONEDNN_OPTS=0 PYTHONUNBUFFERED=1
+WORKDIR /opt/mono
